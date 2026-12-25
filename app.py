@@ -217,6 +217,44 @@ def root_file(name: str):
         raise HTTPException(404)
     return FileResponse(config.ROOT / name)
 
+# Open a fighter page with ?debug=1 to see taps, errors, socket and mic status on screen.
+DEBUG_JS = """<script>
+if (location.search.includes('debug')) {
+  const lines = [];
+  const show = t => {
+    lines.push(t);
+    let b = document.getElementById('dbg');
+    if (!b && document.body) {
+      b = document.body.appendChild(document.createElement('pre'));
+      b.id = 'dbg';
+      b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;margin:0;padding:8px;background:#000c;color:#0f0;font:12px monospace;white-space:pre-wrap;pointer-events:none';
+    }
+    if (b) b.textContent = lines.slice(-12).join(String.fromCharCode(10));
+  };
+  addEventListener('DOMContentLoaded', () => show('page ready, secure=' + isSecureContext));
+  addEventListener('error', e => show('JS ERROR: ' + e.message + ' line ' + e.lineno));
+  addEventListener('unhandledrejection', e => show('PROMISE: ' + e.reason));
+  addEventListener('click', e => show('tap: ' + (e.target.id || e.target.getAttribute('class') || e.target.tagName)), true);
+  const Socket = WebSocket;
+  window.WebSocket = class extends Socket {
+    constructor(u) {
+      super(u);
+      show('WS connecting ' + u.split('?')[0]);
+      this.addEventListener('open', () => show('WS open'));
+      this.addEventListener('close', e => show('WS closed ' + e.code));
+    }
+  };
+  const media = navigator.mediaDevices;
+  if (!media) show('mic API missing');
+  else {
+    const ask = media.getUserMedia.bind(media);
+    media.getUserMedia = c => { show('asking mic'); return ask(c).then(
+      s => { show('mic allowed'); return s; },
+      e => { show('mic error: ' + e.name); throw e; }); };
+  }
+}
+</script>"""
+
 @app.get("/frontend/{name}")
 def frontend(name: str):
     if name != Path(name).name or "\\" in name:
@@ -239,4 +277,5 @@ def frontend(name: str):
     html = re.sub(r'\.catch\(\(\) => \{(\s*)alert\(', lambda m: (
         '.catch((e) => {' + m.group(1) + 'alert(e.name + ": " + e.message + " | video error code: " + '
         '(idleVideo.error?.code || talkVideo.error?.code || "none") + "\\n" + '), html)
+    html = html.replace("<head>", "<head>" + DEBUG_JS, 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})

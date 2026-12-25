@@ -277,5 +277,7 @@ def frontend(name: str):
     html = re.sub(r'\.catch\(\(\) => \{(\s*)alert\(', lambda m: (
         '.catch((e) => {' + m.group(1) + 'alert(e.name + ": " + e.message + " | video error code: " + '
         '(idleVideo.error?.code || talkVideo.error?.code || "none") + "\\n" + '), html)
+    # The page's mic button sets a cooldown and then startMicStream() refused to run because of it.
+    html = html.replace("if (isRecording || isMicOnCooldown) return;", "if (isRecording) return;")
     html = html.replace("<head>", "<head>" + DEBUG_JS, 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})

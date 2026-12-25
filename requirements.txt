@@ -1,0 +1,5 @@
+fastapi>=0.116
+uvicorn[standard]
+httpx
+python-dotenv
+python-multipart

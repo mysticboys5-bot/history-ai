@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Management Panel</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--tx:#1d1b18;--mu:#6d675e;--ln:#e6e0d4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#141311;--card:#1f1d1a;--tx:#f2eee6;--mu:#a59e92;--ln:#33302a;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
+header{border-top:6px solid;border-image:linear-gradient(90deg,#f37a20 33%,#fff 33% 66%,#178a3a 66%) 1;background:var(--card)}
+.w{max-width:900px;margin:auto;padding:16px}header .w{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;margin:0}h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:20px 0 10px}
+button{font:600 14px system-ui;border:0;border-radius:99px;padding:10px 18px;background:#f37a20;color:#111;cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px;box-shadow:0 4px 14px #0000000d}
+.big{font-size:28px;font-weight:700;margin:6px 0;overflow-wrap:anywhere}.m{color:var(--mu);font-size:13px;line-height:1.7}
+.tag{float:right;font-size:11px;font-weight:700;border-radius:99px;padding:3px 9px;background:#8882}
+.ok{background:#178a3a2e;color:#1c9a42}.low{background:#d33a2e2e;color:#e5483b}
+</style></head><body>
+<header><div class="w"><div><h1>Voices of Freedom: Control Room</h1><span class="m" id="msg"></span></div><button onclick="load()">Refresh</button></div></header>
+<main class="w"><h2>Andazan baaki baatein</h2><div class="g" id="cap"></div><h2>Services aur credits</h2><div class="g" id="svc"></div>
+<p class="m">1 baat = ek sawal aur ek jawab. Numbers anumaan hain. “Adhura data” wala number asal limit se zyada ho sakta hai.</p></main>
+<script>
+const $=id=>document.getElementById(id), n=v=>v==null?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:4});
+function el(tag,cls,text,box){const e=document.createElement(tag);e.className=cls;e.textContent=text;box.append(e);return e}
+function card(box,title,big,turns,lines){const d=el('div','c','',$(box));
+ el('span','tag '+(turns==null?'':turns<30?'low':'ok'),turns==null?'Unknown':turns<30?'Kam hai':'Theek',d);
+ el('div','',title,d);el('div','big',big,d);for(const l of lines)el('div','m',l,d)}
+async function load(){$('msg').textContent='Loading…';
+ try{const r=await fetch('/api/admin/status');if(!r.ok)throw new Error('Error '+r.status);
+  const d=await r.json();$('cap').textContent='';$('svc').textContent='';
+  for(const [name,c] of Object.entries(d.capacity))card('cap',{azad:'Maulana Azad',bhagat:'Bhagat Singh',gandhi:'Mahatma Gandhi'}[name],n(c.turns),c.turns,c.partial?['Adhura data']:[]);
+  for(const s of d.services){const l=s.local,a=['Requests: '+n(l.requests||0)+' · Errors: '+n(l.errors||0)];
+   if(l.tokens)a.push('Tokens: '+n(l.tokens)+' · Cost: $'+n(l.cost));
+   if(l.chars)a.push('Characters: '+n(l.chars));if(l.seconds)a.push('Audio seconds: '+n(l.seconds));
+   if(s.used!=null)a.push('Kul kharch: $'+n(s.used)+' · Aaj: $'+n(s.today));
+   if(s.turns!=null)a.push('Lagbhag '+n(s.turns)+' baatein baaki');if(s.note)a.push(s.note);
+   card('svc',s.name,s.left==null?'—':n(s.left)+' '+s.unit,s.turns,a)}
+  $('msg').textContent='Updated '+new Date().toLocaleTimeString()}
+ catch(e){$('msg').textContent='Load nahi hua: '+e.message}}
+load();setInterval(load,60000);
+</script></body></html>
